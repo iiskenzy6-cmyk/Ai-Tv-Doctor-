@@ -18,35 +18,28 @@ function showPage(page){
 
 function go(page){
   if (!pages.includes(page)) page = "dashboard";
-  history.pushState({tvDoctorPage:page}, "", "#"+page);
+  history.pushState({tvDoctorPage:page, tvDoctorApp:true}, "", "#"+page);
   showPage(page);
 }
 
+// Buat dua entri awal di dalam aplikasi. Entri kedua menjadi "pagar" agar
+// tombol Back pertama dari Dashboard tetap berada di aplikasi, bukan keluar ke Google.
 const initialPage = pages.includes(location.hash.slice(1)) ? location.hash.slice(1) : "dashboard";
-history.replaceState({tvDoctorPage:initialPage, tvDoctorRoot:true}, "", "#"+initialPage);
+history.replaceState({tvDoctorPage:initialPage, tvDoctorApp:true, tvDoctorRoot:true}, "", "#"+initialPage);
 showPage(initialPage);
+history.pushState({tvDoctorPage:initialPage, tvDoctorApp:true, tvDoctorGuard:true}, "", "#"+initialPage);
 
-// Android/browser Back: saat berada di modul, kembali ke Dashboard terlebih dahulu.
-// Guard state menjaga halaman Dashboard tetap berada di riwayat aplikasi, bukan langsung
-// membiarkan browser menutup tab/kembali ke Google pada tekanan pertama.
+let handlingBack = false;
 window.addEventListener("popstate", (event) => {
-  const targetPage = event.state && pages.includes(event.state.tvDoctorPage)
-    ? event.state.tvDoctorPage
-    : "dashboard";
+  if (handlingBack) return;
+  handlingBack = true;
 
-  if (currentPage !== "dashboard") {
-    showPage(targetPage === "dashboard" ? "dashboard" : "dashboard");
-    history.pushState({tvDoctorPage:"dashboard", tvDoctorBackGuard:true}, "", "#dashboard");
-    return;
-  }
-
-  if (targetPage !== "dashboard") {
-    showPage("dashboard");
-    history.pushState({tvDoctorPage:"dashboard", tvDoctorBackGuard:true}, "", "#dashboard");
-    return;
-  }
-
+  // Tombol Back dari halaman mana pun di dalam aplikasi selalu kembali ke Dashboard.
+  // Setelah itu, pasang ulang guard agar browser tidak menutup tab pada tekanan pertama.
   showPage("dashboard");
+  history.pushState({tvDoctorPage:"dashboard", tvDoctorApp:true, tvDoctorGuard:true}, "", "#dashboard");
+
+  handlingBack = false;
 });
 
 document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.page)));
