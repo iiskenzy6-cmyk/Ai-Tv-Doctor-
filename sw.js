@@ -1,4 +1,4 @@
-const CACHE = "ai-tv-doctor-v012";
+const CACHE = "ai-tv-doctor-v013";
 const ASSETS = [
   "./",
   "./index.html",
