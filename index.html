@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#071923">
+  <meta name="description" content="AI TV DOCTOR - asisten diagnosis dan troubleshooting televisi.">
+  <title>AI TV DOCTOR</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark">TV<span>+</span></div>
+        <div><strong>AI TV DOCTOR</strong><small>SMART TROUBLESHOOTING</small></div>
+      </div>
+      <div class="nav-label">WORKSPACE</div>
+      <button class="nav-item active" data-page="dashboard"><span>⌂</span> Dashboard</button>
+      <button class="nav-item" data-page="diagnosis"><span>⌕</span> AI Diagnosis</button>
+      <button class="nav-item" data-page="knowledge"><span>▤</span> Database Kerusakan</button>
+      <button class="nav-item" data-page="history"><span>◷</span> Riwayat Diagnosis</button>
+      <div class="sidebar-bottom">
+        <div class="offline-pill"><i></i> MODE LOKAL AKTIF</div>
+        <small>Foundation v0.1.0</small>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <button class="mobile-menu" id="mobileMenu" aria-label="Buka menu">☰</button>
+        <div><div class="eyebrow">TELEVISION SERVICE WORKSPACE</div><h1 id="pageTitle">Dashboard</h1></div>
+        <div class="top-status"><span class="status-dot"></span><span>Offline-ready</span></div>
+      </header>
+
+      <section class="page active" id="page-dashboard">
+        <div class="hero">
+          <div class="hero-copy">
+            <div class="tag">SMART TV DIAGNOSTIC ASSISTANT</div>
+            <h2>Temukan sumber kerusakan.<br><em>Jangan menebak.</em></h2>
+            <p>Panduan pemeriksaan TV berdasarkan gejala, hasil pengukuran, dan pengetahuan teknis. Keputusan akhir tetap berdasarkan verifikasi teknisi.</p>
+            <button class="btn btn-primary" data-go="diagnosis">Mulai Diagnosis <b>→</b></button>
+          </div>
+          <div class="hero-art"><div class="orbit orbit-a"></div><div class="orbit orbit-b"></div><div class="chip"><span>AI</span><small>TV<br>DOCTOR</small></div><div class="pulse p1"></div><div class="pulse p2"></div></div>
+        </div>
+
+        <div class="section-head"><div><div class="eyebrow">QUICK ACCESS</div><h3>Modul pemeriksaan</h3></div></div>
+        <div class="module-grid">
+          <button class="module-card" data-go="diagnosis"><span class="module-icon">⌕</span><strong>AI Diagnosis</strong><small>Analisis gejala dan pengukuran</small></button>
+          <button class="module-card" data-go="knowledge"><span class="module-icon">▤</span><strong>Database Kerusakan</strong><small>Referensi gejala dan pemeriksaan</small></button>
+          <button class="module-card" data-go="history"><span class="module-icon">◷</span><strong>Riwayat Diagnosis</strong><small>Kasus yang pernah diperiksa</small></button>
+          <div class="module-card disabled"><span class="module-icon">⌁</span><strong>UART Log Analyzer</strong><small>Modul pengembangan berikutnya</small><span class="soon">COMING NEXT</span></div>
+        </div>
+        <div class="notice"><span>ⓘ</span><div><strong>Catatan keselamatan</strong><p>TV dapat menyimpan tegangan berbahaya meskipun sudah dicabut dari listrik. Pengukuran pada bagian primer PSU dan panel hanya boleh dilakukan oleh teknisi yang kompeten dengan prosedur keselamatan yang sesuai.</p></div></div>
+      </section>
+
+      <section class="page" id="page-diagnosis">
+        <div class="intro-row"><div><div class="eyebrow">GUIDED TROUBLESHOOTING</div><h2>Diagnosis TV baru</h2><p>Isi data yang diketahui. Jika belum diukur, pilih “Belum diperiksa”.</p></div><span class="step-badge">FORM 01</span></div>
+        <form id="diagnosisForm" class="diagnosis-layout">
+          <div class="form-card">
+            <h3><span>01</span> Identitas televisi</h3>
+            <div class="form-grid">
+              <label>Merek TV<input id="brand" placeholder="Contoh: Samsung, LG, Sharp"></label>
+              <label>Model TV<input id="model" placeholder="Contoh: UA55..."></label>
+              <label>Mainboard / chassis<input id="board" placeholder="Nomor board (opsional)"></label>
+              <label>Chipset / SoC<input id="chipset" placeholder="MTK, MStar, Novatek..."></label>
+            </div>
+          </div>
+          <div class="form-card">
+            <h3><span>02</span> Keluhan utama</h3>
+            <div class="form-grid">
+              <label class="full">Pilih gejala
+                <select id="symptom" required>
+                  <option value="">-- Pilih gejala --</option>
+                  <option value="blank">Layar blank / gelap</option>
+                  <option value="lines">Gambar bergaris / berbayang</option>
+                  <option value="no_power">Mati total / tidak standby</option>
+                  <option value="restart">Restart berulang</option>
+                  <option value="logo">Berhenti di logo / bootloop</option>
+                  <option value="backlight">Backlight tidak menyala</option>
+                  <option value="no_signal">Tidak ada gambar / no signal</option>
+                </select>
+              </label>
+              <label>Suara TV
+                <select id="sound"><option value="unknown">Belum diperiksa</option><option value="yes">Ada / normal</option><option value="no">Tidak ada</option></select>
+              </label>
+              <label>Backlight
+                <select id="backlight"><option value="unknown">Belum diperiksa</option><option value="yes">Menyala</option><option value="no">Tidak menyala</option><option value="flash">Menyala sebentar lalu mati</option></select>
+              </label>
+            </div>
+          </div>
+          <div class="form-card">
+            <h3><span>03</span> Hasil pengukuran</h3>
+            <p class="helper">Masukkan hasil aktual. Jangan mengira-ngira nilai tegangan.</p>
+            <div class="form-grid">
+              <label>Standby / B+<input id="standby" placeholder="Contoh: 5.1 V atau belum diukur"></label>
+              <label>AVDD<input id="avdd" placeholder="Contoh: 15.2 V atau belum diukur"></label>
+              <label>VGH<input id="vgh" placeholder="Contoh: 28 V atau belum diukur"></label>
+              <label>VGL<input id="vgl" placeholder="Contoh: -7 V atau belum diukur"></label>
+              <label>VCOM<input id="vcom" placeholder="Nilai / belum diukur"></label>
+              <label>Catatan pengukuran<input id="measurementNotes" placeholder="Titik ukur, kondisi, gejala tambahan"></label>
+            </div>
+          </div>
+          <div class="form-card">
+            <h3><span>04</span> Pemeriksaan tambahan</h3>
+            <div class="form-grid">
+              <label>OSD / menu TV
+                <select id="osd"><option value="unknown">Belum diperiksa</option><option value="visible">Muncul normal</option><option value="not_visible">Tidak muncul</option></select>
+              </label>
+              <label>Input eksternal (HDMI / AV)
+                <select id="inputTest"><option value="unknown">Belum diperiksa</option><option value="works">Berfungsi</option><option value="fails">Tidak berfungsi</option></select>
+              </label>
+              <label class="full">Catatan teknisi<textarea id="notes" rows="3" placeholder="Riwayat servis, kondisi setelah dibuka, hasil tes lain..."></textarea></label>
+            </div>
+          </div>
+          <div class="form-actions"><button type="reset" class="btn btn-ghost">Kosongkan</button><button type="submit" class="btn btn-primary">Analisis Kasus <b>→</b></button></div>
+        </form>
+        <div id="diagnosisResult" class="result-card hidden" aria-live="polite"></div>
+      </section>
+
+      <section class="page" id="page-knowledge">
+        <div class="intro-row"><div><div class="eyebrow">OFFLINE KNOWLEDGE BASE</div><h2>Database kerusakan</h2><p>Referensi awal untuk membantu menentukan urutan pemeriksaan.</p></div></div>
+        <div class="search-wrap"><span>⌕</span><input id="knowledgeSearch" placeholder="Cari gejala, bagian, atau kata kunci..."></div>
+        <div id="knowledgeList" class="knowledge-list"></div>
+      </section>
+
+      <section class="page" id="page-history">
+        <div class="intro-row"><div><div class="eyebrow">SAVED CASES</div><h2>Riwayat diagnosis</h2><p>Kasus tersimpan secara lokal di browser perangkat ini.</p></div><button id="exportHistory" class="btn btn-secondary">Ekspor JSON ↓</button></div>
+        <div id="historyList" class="history-list"></div>
+      </section>
+
+      <footer>AI TV DOCTOR <span>•</span> FOUNDATION 0.1.0 <span>•</span> Diagnosis berbasis bukti, bukan tebakan.</footer>
+    </main>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
