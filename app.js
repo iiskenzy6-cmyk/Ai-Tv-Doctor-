@@ -2,15 +2,31 @@ const $ = (id) => document.getElementById(id);
 const pages = ["dashboard","diagnosis","knowledge","history"];
 const titles = {dashboard:"Dashboard",diagnosis:"AI Diagnosis",knowledge:"Database Kerusakan",history:"Riwayat Diagnosis"};
 
-function go(page){
+function go(page, options = {}){
+  if (!pages.includes(page)) page = "dashboard";
   pages.forEach(p => $("page-"+p).classList.toggle("active",p===page));
   document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
   $("pageTitle").textContent=titles[page]||"Dashboard";
   $("sidebar").classList.remove("open");
   if(page==="history") renderHistory();
   if(page==="knowledge") renderKnowledge();
+  if(options.pushHistory !== false){
+    history.pushState({tvDoctorPage:page}, "", "#"+page);
+  }
   window.scrollTo({top:0,behavior:"smooth"});
 }
+
+const initialPage = pages.includes(location.hash.slice(1)) ? location.hash.slice(1) : "dashboard";
+history.replaceState({tvDoctorPage:initialPage}, "", "#"+initialPage);
+go(initialPage, {pushHistory:false});
+
+window.addEventListener("popstate", (event) => {
+  const previousPage = event.state && pages.includes(event.state.tvDoctorPage)
+    ? event.state.tvDoctorPage
+    : "dashboard";
+  go(previousPage, {pushHistory:false});
+});
+
 document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.page)));
 document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.go)));
 $("mobileMenu").addEventListener("click",()=>$("sidebar").classList.toggle("open"));
