@@ -2,29 +2,51 @@ const $ = (id) => document.getElementById(id);
 const pages = ["dashboard","diagnosis","knowledge","history"];
 const titles = {dashboard:"Dashboard",diagnosis:"AI Diagnosis",knowledge:"Database Kerusakan",history:"Riwayat Diagnosis"};
 
-function go(page, options = {}){
+let currentPage = "dashboard";
+
+function showPage(page){
   if (!pages.includes(page)) page = "dashboard";
+  currentPage = page;
   pages.forEach(p => $("page-"+p).classList.toggle("active",p===page));
   document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
   $("pageTitle").textContent=titles[page]||"Dashboard";
   $("sidebar").classList.remove("open");
   if(page==="history") renderHistory();
   if(page==="knowledge") renderKnowledge();
-  if(options.pushHistory !== false){
-    history.pushState({tvDoctorPage:page}, "", "#"+page);
-  }
   window.scrollTo({top:0,behavior:"smooth"});
 }
 
-const initialPage = pages.includes(location.hash.slice(1)) ? location.hash.slice(1) : "dashboard";
-history.replaceState({tvDoctorPage:initialPage}, "", "#"+initialPage);
-go(initialPage, {pushHistory:false});
+function go(page){
+  if (!pages.includes(page)) page = "dashboard";
+  history.pushState({tvDoctorPage:page}, "", "#"+page);
+  showPage(page);
+}
 
+const initialPage = pages.includes(location.hash.slice(1)) ? location.hash.slice(1) : "dashboard";
+history.replaceState({tvDoctorPage:initialPage, tvDoctorRoot:true}, "", "#"+initialPage);
+showPage(initialPage);
+
+// Android/browser Back: saat berada di modul, kembali ke Dashboard terlebih dahulu.
+// Guard state menjaga halaman Dashboard tetap berada di riwayat aplikasi, bukan langsung
+// membiarkan browser menutup tab/kembali ke Google pada tekanan pertama.
 window.addEventListener("popstate", (event) => {
-  const previousPage = event.state && pages.includes(event.state.tvDoctorPage)
+  const targetPage = event.state && pages.includes(event.state.tvDoctorPage)
     ? event.state.tvDoctorPage
     : "dashboard";
-  go(previousPage, {pushHistory:false});
+
+  if (currentPage !== "dashboard") {
+    showPage(targetPage === "dashboard" ? "dashboard" : "dashboard");
+    history.pushState({tvDoctorPage:"dashboard", tvDoctorBackGuard:true}, "", "#dashboard");
+    return;
+  }
+
+  if (targetPage !== "dashboard") {
+    showPage("dashboard");
+    history.pushState({tvDoctorPage:"dashboard", tvDoctorBackGuard:true}, "", "#dashboard");
+    return;
+  }
+
+  showPage("dashboard");
 });
 
 document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.page)));
