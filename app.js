@@ -1,6 +1,6 @@
 const $ = (id) => document.getElementById(id);
-const pages = ["dashboard","diagnosis","knowledge","history"];
-const titles = {dashboard:"Dashboard",diagnosis:"AI Diagnosis",knowledge:"Database Kerusakan",history:"Riwayat Diagnosis"};
+const pages = ["dashboard","diagnosis","knowledge","history","uart"];
+const titles = {dashboard:"Dashboard",diagnosis:"AI Diagnosis",knowledge:"Database Kerusakan",history:"Riwayat Diagnosis",uart:"UART Log Analyzer"};
 
 let currentPage = "dashboard";
 
@@ -45,6 +45,87 @@ window.addEventListener("popstate", (event) => {
 document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.page)));
 document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.go)));
 $("mobileMenu").addEventListener("click",()=>$("sidebar").classList.toggle("open"));
+
+/* UART Log Analyzer — local, read-only text analysis */
+const uartInput = $("uartInput");
+const uartFile = $("uartFile");
+const uartResult = $("uartResult");
+let uartLoadedName = "";
+
+uartFile.addEventListener("change", async () => {
+  const file = uartFile.files && uartFile.files[0];
+  if (!file) return;
+  if (file.size > 5 * 1024 * 1024) {
+    $("uartFileName").textContent = "File terlalu besar (maksimal 5 MB).";
+    uartFile.value = "";
+    return;
+  }
+  try {
+    uartInput.value = await file.text();
+    uartLoadedName = file.name;
+    $("uartFileName").textContent = file.name + " • " + (file.size / 1024).toFixed(1) + " KB";
+  } catch {
+    $("uartFileName").textContent = "File tidak dapat dibaca. Coba file teks .txt atau .log.";
+  }
+});
+
+$("uartClear").addEventListener("click", () => {
+  uartInput.value = "";
+  uartFile.value = "";
+  uartLoadedName = "";
+  $("uartFileName").textContent = "Belum ada file dipilih";
+  uartResult.classList.add("hidden");
+  uartResult.innerHTML = "";
+});
+
+$("uartAnalyze").addEventListener("click", () => {
+  const raw = uartInput.value.trim();
+  if (!raw) {
+    uartResult.classList.remove("hidden");
+    uartResult.innerHTML = "<h3>Log belum dimasukkan</h3><p>Pilih file .txt/.log atau tempel teks UART terlebih dahulu.</p>";
+    return;
+  }
+  const lines = raw.split(/\r?\n/);
+  const patterns = [
+    {key:"panic",label:"Kernel panic / fatal exception",re:/kernel panic|panic - not syncing|fatal exception|fatal error|oops:/i,level:"Kritis",advice:"Periksa konteks baris sebelum dan sesudah kejadian, modul/driver yang disebut, serta kecocokan firmware dan board. Log saja belum membuktikan IC tertentu rusak."},
+    {key:"watchdog",label:"Watchdog / sistem hang",re:/watchdog|watchdog bite|soft lockup|hard lockup|hung task|blocked for more than/i,level:"Tinggi",advice:"Cari proses atau driver terakhir sebelum watchdog. Periksa kestabilan suplai, thermal, peripheral, dan urutan boot."},
+    {key:"storage",label:"Storage / eMMC / NAND",re:/mmc.*(error|fail|timeout)|emmc|nand.*(error|fail)|i\/o error|blk_update_request|failed to mount|mount.*(fail|error)|read-only file system/i,level:"Tinggi",advice:"Kumpulkan beberapa percobaan boot dan periksa semua pesan storage. Bedakan masalah media, jalur komunikasi, suplai, dan partisi sebelum menyimpulkan kerusakan eMMC/NAND."},
+    {key:"memory",label:"Memori / alokasi",re:/out of memory|oom-killer|memory allocation|page allocation failure|failed to allocate/i,level:"Sedang",advice:"Periksa penggunaan memori, proses yang disebut, dan apakah pesan muncul berulang. Satu pesan alokasi gagal belum tentu menunjukkan kerusakan RAM."},
+    {key:"thermal",label:"Suhu / proteksi thermal",re:/thermal|overheat|over temperature|temperature.*critical|thermal shutdown/i,level:"Tinggi",advice:"Periksa sensor suhu, ventilasi, heatsink, kipas (jika ada), dan kondisi beban. Verifikasi pembacaan sensor dengan pengukuran yang sesuai."},
+    {key:"power",label:"Power / regulator / undervoltage",re:/undervoltage|under voltage|brown.?out|power.?fail|low voltage|regulator.*(fail|error)|pwr.*(fail|error)/i,level:"Tinggi",advice:"Cocokkan waktu kejadian dengan pengukuran rail saat boot. Log bukan pengganti pengukuran tegangan dan ripple."},
+    {key:"display",label:"Display / HDMI / panel / video",re:/hdmi.*(error|fail)|display.*(error|fail)|drm.*(error|fail)|panel.*(error|fail)|edid.*(error|fail)|vbyone|lvds/i,level:"Sedang",advice:"Identifikasi apakah pesan terkait input, driver display, link, atau panel. Cocokkan dengan kondisi gambar dan OSD."},
+    {key:"network",label:"Jaringan / aplikasi streaming",re:/wifi.*(fail|error)|wlan.*(fail|error)|network.*(unreachable|fail)|dns.*(fail|error)|http.*(error|fail)/i,level:"Rendah",advice:"Pisahkan masalah jaringan/aplikasi dari kerusakan dasar TV. Periksa koneksi, waktu sistem, DNS, dan layanan terkait."},
+    {key:"boot",label:"Boot / init / service gagal",re:/failed to start|dependency failed|init.*(fail|error)|boot.*(fail|error)|service.*(failed|failure)|cannot execute|not found/i,level:"Sedang",advice:"Periksa nama service, dependency, partisi, dan urutan boot. Cari pesan pertama yang gagal, bukan hanya error lanjutan."}
+  ];
+  const matches = [];
+  const counts = {error:0,warning:0,critical:0};
+  const errorLines = [];
+  lines.forEach((line,index) => {
+    if (/\b(error|err|failed|failure|fail|timeout|timed out)\b/i.test(line)) { counts.error++; if(errorLines.length<80) errorLines.push({line,index:index+1,kind:"ERROR"}); }
+    if (/\b(warn|warning)\b/i.test(line)) counts.warning++;
+    if (/\b(panic|fatal|critical|oops)\b/i.test(line)) counts.critical++;
+  });
+  patterns.forEach(p => {
+    const found = [];
+    lines.forEach((line,index) => { if(p.re.test(line) && found.length<12) found.push({line,index:index+1}); });
+    if(found.length) matches.push({...p,found});
+  });
+  const levelClass = level => level==="Kritis" ? "uart-critical" : level==="Tinggi" ? "uart-high" : level==="Sedang" ? "uart-medium" : "uart-low";
+  const findingsHtml = matches.length ? matches.map(m =>
+    '<article class="uart-finding"><div class="uart-finding-head"><strong>'+esc(m.label)+'</strong><span class="'+levelClass(m.level)+'">'+esc(m.level)+'</span></div><p>'+esc(m.advice)+'</p><details><summary>'+m.found.length+' baris terkait (tampilkan)</summary><ul>'+m.found.map(f=>'<li><code>Baris '+f.index+': '+esc(f.line.slice(0,500))+'</code></li>').join("")+'</ul></details></article>'
+  ).join("") : '<div class="history-empty">Tidak ditemukan pola error utama yang dikenali. Ini bukan bukti bahwa perangkat normal; periksa log lengkap dan kondisi TV.</div>';
+  const summary = '<div class="uart-stats"><div><b>'+lines.length+'</b><small>Total baris</small></div><div><b>'+counts.error+'</b><small>Baris error</small></div><div><b>'+counts.warning+'</b><small>Warning</small></div><div><b>'+counts.critical+'</b><small>Fatal / panic</small></div></div>';
+  const note = '<div class="notice"><span>ⓘ</span><div><strong>Catatan analisis</strong><p>Analisis ini berbasis pola teks lokal, bukan AI cloud. Log dapat terpotong atau memakai format vendor khusus. Jangan melakukan write/flash berdasarkan satu pesan log; verifikasi dengan pengukuran dan service manual.</p></div></div>';
+  uartResult.dataset.report = "UART LOG ANALYSIS\nFile: "+(uartLoadedName||"Teks tempel")+"\nTotal baris: "+lines.length+"\nError: "+counts.error+" | Warning: "+counts.warning+" | Fatal: "+counts.critical+"\n\n"+matches.map(m=>m.label+" ["+m.level+"]\n"+m.advice+"\n"+m.found.map(f=>"Line "+f.index+": "+f.line).join("\n")).join("\n\n");
+  uartResult.classList.remove("hidden");
+  uartResult.innerHTML = '<span class="result-status">Analisis lokal selesai</span><h3>Hasil UART Log</h3>'+summary+'<p><b>Indikasi yang ditemukan: '+matches.length+'</b></p>'+findingsHtml+note+'<div class="form-actions"><button type="button" class="btn btn-secondary" id="uartDownload">Unduh laporan .txt</button></div>';
+  $("uartDownload").addEventListener("click", () => {
+    const blob = new Blob([uartResult.dataset.report],{type:"text/plain;charset=utf-8"});
+    const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="tv-doctor-uart-analysis.txt";a.click();URL.revokeObjectURL(a.href);
+  });
+  uartResult.scrollIntoView({behavior:"smooth",block:"start"});
+});
+
 
 const knowledge = [
  {category:"LAYAR BLANK",title:"TV hidup, suara ada, layar blank",parts:"Backlight, T-CON, panel, jalur video mainboard",steps:["Pastikan backlight benar-benar menyala dan amati layar di ruangan redup.","Periksa apakah OSD muncul; bandingkan dengan sumber input lain.","Periksa konektor LVDS/V-by-One dalam kondisi daya dilepas dan prosedur ESD.","Ukur suplai T-CON dan rail panel sesuai datasheet/board reference.","Jika AVDD/VGH/VGL abnormal, telusuri pembangkit dan kemungkinan beban short sebelum menyimpulkan panel rusak."],caution:"Tegangan panel berbeda menurut desain. Jangan memakai satu angka universal."},
