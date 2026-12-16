@@ -1,6 +1,6 @@
 const $ = (id) => document.getElementById(id);
 const pages = ["dashboard","diagnosis","knowledge","history","uart"];
-const titles = {dashboard:"Dashboard",diagnosis:"AI Diagnosis",knowledge:"Database Kerusakan",history:"Riwayat Diagnosis",uart:"UART Log Analyzer"};
+const titles = {dashboard:"Dashboard",diagnosis:"Diagnosis",knowledge:"Database Kerusakan",history:"Riwayat Diagnosis",uart:"UART Log Analyzer"};
 
 let currentPage = "dashboard";
 
