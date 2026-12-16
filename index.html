@@ -22,6 +22,7 @@
       <button class="nav-item" data-page="diagnosis"><span>⌕</span> AI Diagnosis</button>
       <button class="nav-item" data-page="knowledge"><span>▤</span> Database Kerusakan</button>
       <button class="nav-item" data-page="history"><span>◷</span> Riwayat Diagnosis</button>
+      <button class="nav-item" data-page="uart"><span>⌁</span> UART Log Analyzer</button>
       <div class="sidebar-bottom">
         <div class="offline-pill"><i></i> MODE LOKAL AKTIF</div>
         <small>Foundation v0.1.0</small>
@@ -51,9 +52,27 @@
           <button class="module-card" data-go="diagnosis"><span class="module-icon">⌕</span><strong>AI Diagnosis</strong><small>Analisis gejala dan pengukuran</small></button>
           <button class="module-card" data-go="knowledge"><span class="module-icon">▤</span><strong>Database Kerusakan</strong><small>Referensi gejala dan pemeriksaan</small></button>
           <button class="module-card" data-go="history"><span class="module-icon">◷</span><strong>Riwayat Diagnosis</strong><small>Kasus yang pernah diperiksa</small></button>
-          <div class="module-card disabled"><span class="module-icon">⌁</span><strong>UART Log Analyzer</strong><small>Modul pengembangan berikutnya</small><span class="soon">COMING NEXT</span></div>
+          <button class="module-card" data-go="uart"><span class="module-icon">⌁</span><strong>UART Log Analyzer</strong><small>Analisis log boot, error, warning, dan crash</small></button>
         </div>
         <div class="notice"><span>ⓘ</span><div><strong>Catatan keselamatan</strong><p>TV dapat menyimpan tegangan berbahaya meskipun sudah dicabut dari listrik. Pengukuran pada bagian primer PSU dan panel hanya boleh dilakukan oleh teknisi yang kompeten dengan prosedur keselamatan yang sesuai.</p></div></div>
+      </section>
+
+      <section class="page" id="page-uart">
+        <div class="intro-row"><div><div class="eyebrow">READ-ONLY LOG INSPECTION</div><h2>UART Log Analyzer</h2><p>Analisis log serial TV untuk menemukan indikasi masalah boot, kernel, storage, dan komunikasi. Analisis bersifat indikatif, bukan vonis komponen rusak.</p></div><span class="step-badge">UART 01</span></div>
+        <div class="form-card uart-card">
+          <h3><span>01</span> Masukkan log UART</h3>
+          <p class="helper">Mendukung file .txt dan .log. Tempel log teks langsung jika file belum tersedia. Tidak ada perintah yang dikirim ke perangkat.</p>
+          <label class="uart-file-label" for="uartFile">Pilih file log (.txt / .log)</label>
+          <input id="uartFile" type="file" accept=".txt,.log,.out,.dump,text/plain">
+          <div class="uart-file-name" id="uartFileName">Belum ada file dipilih</div>
+          <label class="uart-input-label" for="uartInput">Atau tempel isi UART log di sini</label>
+          <textarea id="uartInput" rows="12" spellcheck="false" placeholder="Contoh:\n[    0.000000] Booting Linux...\n[    2.341000] mmc0: error -110 whilst initialising MMC card\nE: failed to mount /data"></textarea>
+          <div class="form-actions uart-actions">
+            <button type="button" class="btn btn-secondary" id="uartClear">Bersihkan</button>
+            <button type="button" class="btn btn-primary" id="uartAnalyze">Analisis Log →</button>
+          </div>
+        </div>
+        <div id="uartResult" class="result-card hidden" aria-live="polite"></div>
       </section>
 
       <section class="page" id="page-diagnosis">
